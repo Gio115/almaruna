@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión Hotelera</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dark-theme">
+    <!-- Login Overlay -->
+    <div id="loginOverlay" class="modal-overlay login-overlay">
+        <div class="form-container glass" style="width: 380px; padding: 40px;">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h2 style="font-size: 24px;">Hotel <span style="color: var(--clr-primary);">Almaruna</span></h2>
+                <p style="color: var(--text-muted); margin-top: 8px;">Acceso al Sistema</p>
+            </div>
+            <div style="padding: 10px 0;">
+                <form id="loginForm" onsubmit="handleAuth(event, 'login')">
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label>Usuario</label>
+                        <input type="text" id="authUsername" required style="width: 100%;" autocomplete="username">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 24px;">
+                        <label>Contraseña</label>
+                        <input type="password" id="authPassword" required style="width: 100%;"
+                            autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary"
+                        style="width: 100%; justify-content:center;">Entrar</button>
+                    <!--<div style="text-align: center; margin-top: 16px;">
+                        <a href="#" onclick="toggleAuthMode()" style="color: var(--clr-primary); font-size: 13px;">¿Crear nuevo usuario?</a>
+                    </div>-->
+                </form>
+
+                <form id="registerForm" onsubmit="handleAuth(event, 'register')" style="display: none;">
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label>Nuevo Usuario</label>
+                        <input type="text" id="regUsername" required style="width: 100%;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 24px;">
+                        <label>Contraseña</label>
+                        <input type="password" id="regPassword" required style="width: 100%;">
+                    </div>
+                    <button type="submit" class="btn btn-success"
+                        style="width: 100%; background-color: var(--clr-success); color: white; justify-content:center; border:none; padding:14px; border-radius:8px;">Registrar</button>
+                    <div style="text-align: center; margin-top: 16px;">
+                        <a href="#" onclick="toggleAuthMode()" style="color: var(--text-muted); font-size: 13px;">Volver
+                            a Iniciar Sesión</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container" id="appMainContainer" style="display: none;">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="logo.jpg" alt="Logo del Hotel" class="logo-image">
+                <h2>Hotel<span>Almaruna</span></h2>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-tab="dashboard">
+                    <i class="fa-solid fa-chart-pie"></i> Panel Principal
+                </a>
+                <a href="#" class="nav-item" data-tab="rooms">
+                    <i class="fa-solid fa-door-open"></i> Habitaciones
+                </a>
+                <a href="#" class="nav-item" data-tab="checkin">
+                    <i class="fa-solid fa-bed"></i> Nuevo Registro
+                </a>
+                <a href="#" class="nav-item" data-tab="reservations">
+                    <i class="fa-solid fa-calendar-check"></i> Reservas
+                </a>
+                <a href="#" class="nav-item" data-tab="caja">
+                    <i class="fa-solid fa-cash-register"></i> Caja y Cierre
+                </a>
+            </nav>
+            <div class="user-info">
+                <div class="avatar" id="avatarLetter">A</div>
+                <div class="user-details">
+                    <span class="user-name" id="displayUserName">Administrador</span>
+                    <span class="user-role" id="displayRole">Recepción</span>
+                </div>
+                <!-- Botón Cerrar Sesión -->
+                <button onclick="logout()" class="btn-icon"
+                    style="margin-left: auto; width: 32px; height: 32px; border: none; background: transparent; color: var(--clr-danger);"
+                    title="Cerrar Sesión">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="date-display" id="currentDate">Cargando fecha...</div>
+                <div class="header-actions">
+                    <button class="btn-icon theme-toggle" id="themeToggle" title="Cambiar Tema">
+                        <i class="fa-solid fa-sun"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Tab -->
+            <section id="dashboard" class="tab-content active">
+                <h1 class="page-title">Panel Principal</h1>
+
+                <div class="stats-grid">
+                    <div class="stat-card glass gold">
+                        <div class="stat-icon"><i class="fa-solid fa-money-bill-trend-up"></i></div>
+                        <div class="stat-details">
+                            <h3>Ingresos Totales</h3>
+                            <p class="stat-value" id="totIngresos">Q0.00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass red">
+                        <div class="stat-icon"><i class="fa-solid fa-money-bill-transfer"></i></div>
+                        <div class="stat-details">
+                            <h3>Gastos Totales</h3>
+                            <p class="stat-value" id="totGastos">Q0.00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass primary">
+                        <div class="stat-icon"><i class="fa-solid fa-wallet"></i></div>
+                        <div class="stat-details">
+                            <h3>Balance Neto</h3>
+                            <p class="stat-value" id="balanceNeto">Q0.00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass purple">
+                        <div class="stat-icon"><i class="fa-solid fa-key"></i></div>
+                        <div class="stat-details">
+                            <h3>Habitaciones Ocupadas</h3>
+                            <p class="stat-value" id="roomsOccupied">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rooms-section">
+                    <div class="section-header">
+                        <h2>Movimiento de Habitaciones (Ocupadas)</h2>
+                    </div>
+                    <div class="rooms-grid" id="activeRoomsGrid">
+                        <!-- Cards will be generated by JS -->
+                    </div>
+                </div>
+
+                <div class="recent-section">
+                    <div class="section-header">
+                        <h2>Últimos Movimientos</h2>
+                        <button class="btn btn-sm btn-outline" onclick="switchTab('caja')">Ver todo</button>
+                    </div>
+                    <div class="table-container glass">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Tipo</th>
+                                    <th>Detalle</th>
+                                    <th>Método</th>
+                                    <th>Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentTransactionsBody">
+                                <!-- Data will be populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Rooms Tab (Map) -->
+            <section id="rooms" class="tab-content">
+                <div class="history-header">
+                    <h1 class="page-title">Mapa de Habitaciones</h1>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-outline" style="color:var(--clr-danger); border-color:var(--clr-danger);"
+                            onclick="window.promptRemoveRoom()"><i class="fa-solid fa-minus"></i>
+                            Eliminar</button>
+                        <button class="btn btn-primary" onclick="window.promptAddRoom()"><i
+                                class="fa-solid fa-plus"></i>
+                            Añadir Habitación</button>
+                    </div>
+                </div>
+                <!-- Status Legend -->
+                <div style="display:flex; gap:16px; margin-bottom: 24px;">
+                    <span style="font-size:12px; display:flex; align-items:center; gap:6px;"><span
+                            style="width:12px; height:12px; border-radius:50%; background:var(--clr-success);"></span>
+                        Disponible</span>
+                    <span style="font-size:12px; display:flex; align-items:center; gap:6px;"><span
+                            style="width:12px; height:12px; border-radius:50%; background:var(--clr-danger);"></span>
+                        Ocupada</span>
+                    <span style="font-size:12px; display:flex; align-items:center; gap:6px;"><span
+                            style="width:12px; height:12px; border-radius:50%; background:var(--clr-warning);"></span>
+                        Por Limpiar / Mantenimiento</span>
+                </div>
+                <div class="rooms-grid" id="fullRoomsGrid">
+                    <!-- Cards will be generated by JS -->
+                </div>
+            </section>
+
+            <!-- Reservations Tab -->
+            <section id="reservations" class="tab-content">
+                <div class="history-header">
+                    <h1 class="page-title">Reservaciones Próximas</h1>
+                    <button class="btn btn-primary" onclick="switchTab('checkin')"><i class="fa-solid fa-plus"></i>
+                        Nueva Reserva</button>
+                </div>
+                <div class="table-container glass">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fechas Previstas</th>
+                                <th>Cliente / NIT / Tel</th>
+                                <th>Habitación</th>
+                                <th>Anticipo</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reservationsTableBody">
+                            <!-- JS fills this -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Check-in Tab -->
+            <section id="checkin" class="tab-content">
+                <h1 class="page-title">Nuevo Registro de Habitación</h1>
+
+                <div class="form-container glass">
+                    <form id="checkinForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="nombre">Nombre Completo <span class="required">*</span></label>
+                                <input type="text" id="nombre" required placeholder="Ej. Juan Pérez">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="dpi">DPI</label>
+                                <input type="number" id="dpi" placeholder="Ej. 1234567890101">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="telefono">Teléfono</label>
+                                <input type="tel" id="telefono" placeholder="Ej. 5555-5555">
+                            </div>
+
+                            <div class="form-group">
+                                <div class="label-with-toggle">
+                                    <label for="nit">NIT o C/F</label>
+                                    <div class="toggle-container">
+                                        <span class="toggle-label">C/F</span>
+                                        <label class="switch">
+                                            <input type="checkbox" id="isCf" checked>
+                                            <span class="slider round"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <input type="text" id="nit" placeholder="CF" disabled value="CF">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="habitacion">Habitación A Asignar <span class="required">*</span></label>
+                                <select id="habitacion" required class="form-control-select">
+                                    <option value="">Seleccione...</option>
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="montoIngreso">Monto a Cobrar (Q) <span class="required">*</span></label>
+                                <input type="number" id="montoIngreso" step="0.01" required placeholder="0.00">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="adultos">Adultos <span class="required">*</span></label>
+                                <input type="number" id="adultos" min="1" value="1" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ninos">Niños</label>
+                                <input type="number" id="ninos" min="0" value="0">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fechaEntrada">Fecha de Entrada <span class="required">*</span></label>
+                                <input type="date" id="fechaEntrada" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fechaSalida">Fecha de Salida <span class="required">*</span></label>
+                                <input type="date" id="fechaSalida" required>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label>Tipo de Operación <span class="required">*</span></label>
+                                <div class="payment-methods" style="grid-template-columns: 1fr 1fr;">
+                                    <label class="payment-card">
+                                        <input type="radio" name="operacion" value="ingreso" checked>
+                                        <div class="payment-card-content">
+                                            <i class="fa-solid fa-door-open"></i>
+                                            <span>Ingreso Inmediato</span>
+                                        </div>
+                                    </label>
+                                    <label class="payment-card">
+                                        <input type="radio" name="operacion" value="reserva">
+                                        <div class="payment-card-content">
+                                            <i class="fa-solid fa-calendar-plus"></i>
+                                            <span>Reserva a Futuro</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label>Método de Pago <span class="required">*</span></label>
+                                <div class="payment-methods">
+                                    <label class="payment-card">
+                                        <input type="radio" name="pago" value="Efectivo" checked>
+                                        <div class="payment-card-content">
+                                            <i class="fa-solid fa-coins"></i>
+                                            <span>Efectivo</span>
+                                        </div>
+                                    </label>
+                                    <label class="payment-card">
+                                        <input type="radio" name="pago" value="Tarjeta">
+                                        <div class="payment-card-content">
+                                            <i class="fa-solid fa-credit-card"></i>
+                                            <span>Tarjeta</span>
+                                        </div>
+                                    </label>
+                                    <label class="payment-card">
+                                        <input type="radio" name="pago" value="Transferencia">
+                                        <div class="payment-card-content">
+                                            <i class="fa-solid fa-money-bill-transfer"></i>
+                                            <span>Transferencia</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-outline"
+                                onclick="document.getElementById('checkinForm').reset()">Limpiar</button>
+                            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Registrar
+                                Ingreso</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Caja Tab (Combines Expenses and History) -->
+            <section id="caja" class="tab-content">
+                <div class="history-header">
+                    <h1 class="page-title">Caja y Movimientos</h1>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-outline"
+                            style="color:var(--clr-success); border-color:var(--clr-success);"
+                            onclick="window.generarCierre()"><i class="fa-solid fa-file-pdf"></i> Cierre de Caja
+                            (Hoy)</button>
+                        <button class="btn btn-danger" onclick="toggleExpenseForm()"><i class="fa-solid fa-minus"></i>
+                            Registrar Gasto</button>
+                    </div>
+                </div>
+
+                <!-- Expense Form (Hidden initially) -->
+                <div id="expenseFormContainer" class="form-container glass" style="margin-bottom: 24px; display: none;">
+                    <h3 style="margin-bottom: 16px; color: var(--clr-danger);">Registrar Nuevo Gasto</h3>
+                    <form id="expenseForm">
+                        <div class="form-grid">
+                            <div class="form-group full-width">
+                                <label for="descGasto">Descripción del Gasto <span class="required">*</span></label>
+                                <input type="text" id="descGasto" required
+                                    placeholder="Ej. Compra de suministros, Limpieza, Mantenimiento...">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="montoGasto">Monto (Q) <span class="required">*</span></label>
+                                <input type="number" id="montoGasto" step="0.01" required placeholder="0.00">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fechaGasto">Fecha <span class="required">*</span></label>
+                                <input type="date" id="fechaGasto" required>
+                            </div>
+                        </div>
+
+                        <div class="form-actions full-width" style="margin-top: 20px;">
+                            <button type="button" class="btn btn-outline"
+                                onclick="toggleExpenseForm()">Cancelar</button>
+                            <button type="submit" class="btn btn-danger"><i class="fa-solid fa-check"></i> Guardar
+                                Gasto</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="history-header" style="margin-bottom: 16px;">
+                    <div class="filter-actions">
+                        <button class="btn btn-sm btn-outline filter-btn active" data-filter="all">Todos</button>
+                        <button class="btn btn-sm btn-outline filter-btn" data-filter="income">Ingresos</button>
+                        <button class="btn btn-sm btn-outline filter-btn" data-filter="expense">Gastos</button>
+                        <button class="btn btn-sm btn-danger" onclick="clearData()"><i class="fa-solid fa-trash"></i>
+                            Limpiar Datos</button>
+                    </div>
+                </div>
+
+                <div class="table-container glass">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha y Hora</th>
+                                <th>Tipo</th>
+                                <th>Descripción / Cliente / Hab</th>
+                                <th>Pago / NIT / Detalles</th>
+                                <th>Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <!-- Data will be populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receiptModal" class="modal-overlay hidden">
+        <div class="receipt-card">
+            <div class="receipt-header">
+                <h2>Hotel Almaruna</h2>
+                <p>COMPROBANTE DE INGRESO</p>
+            </div>
+            <div class="receipt-body">
+                <div class="receipt-row"><span>Fecha:</span> <span id="r-fecha"></span></div>
+                <div class="receipt-row"><span>Recibo N°:</span> <span id="r-id"></span></div>
+                <div class="receipt-divider"></div>
+                <div class="receipt-row"><span>Cliente:</span> <strong id="r-nombre"></strong></div>
+                <div class="receipt-row"><span>NIT/CF:</span> <span id="r-nit"></span></div>
+                <div class="receipt-row"><span>Habitación:</span> <strong id="r-habitacion"></strong></div>
+                <div class="receipt-row"><span>Huéspedes:</span> <span id="r-huespedes"></span></div>
+                <div class="receipt-row"><span>Estadía:</span> <span id="r-estadia"></span></div>
+                <div class="receipt-divider"></div>
+                <div class="receipt-row receipt-total"><span>Total Pagado:</span> <span id="r-total"></span></div>
+                <div class="receipt-row"><span>Método:</span> <span id="r-metodo"></span></div>
+            </div>
+            <div class="receipt-footer">
+                ¡Gracias por su preferencia!
+            </div>
+            <div class="modal-actions no-print">
+                <button class="btn btn-outline" style="color:#000; border-color:#ccc;"
+                    onclick="closeReceipt()">Cerrar</button>
+                <button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i>
+                    Imprimir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cierre de Caja Modal -->
+    <div id="cierreModal" class="modal-overlay hidden">
+        <div class="receipt-card" style="width: 400px;">
+            <div class="receipt-header">
+                <h2>Cierre de Caja</h2>
+                <p id="cierre-fecha">Fecha: Hoy</p>
+            </div>
+            <div class="receipt-body">
+                <div class="receipt-row"><span>Ingresos Totales:</span> <span id="cierre-ingresos">0.00</span></div>
+                <div class="receipt-row"><span>Gastos Totales:</span> <span id="cierre-gastos">0.00</span></div>
+                <div class="receipt-divider"></div>
+
+                <h3 style="font-size:14px; margin-bottom:8px; text-align:center;">Desglose de Ingresos</h3>
+                <div class="receipt-row"><span>Efectivo:</span> <span id="cierre-efectivo">0.00</span></div>
+                <div class="receipt-row"><span>Tarjeta:</span> <span id="cierre-tarjeta">0.00</span></div>
+                <div class="receipt-row"><span>Transferencia:</span> <span id="cierre-transferencia">0.00</span></div>
+
+                <div class="receipt-divider"></div>
+                <div class="receipt-row receipt-total"><span>BALANCE NETO:</span> <span id="cierre-balance">0.00</span>
+                </div>
+            </div>
+            <div class="receipt-footer">
+                Firma: ________________________
+            </div>
+            <div class="modal-actions no-print">
+                <button class="btn btn-outline" style="color:#000; border-color:#ccc;"
+                    onclick="document.getElementById('cierreModal').classList.add('hidden')">Cerrar</button>
+                <button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i>
+                    Imprimir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check toast-icon"></i>
+        <span id="toastMessage">Operación exitosa</span>
+    </div>
+
+    <script src="app.js?v=3"></script>
+</body>
+
+</html>
